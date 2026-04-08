@@ -75,6 +75,84 @@ function countAnsweredResponses(responses, questionId) {
   }).length;
 }
 
+function clearAnalysisMapOverlay() {
+  if (analysisPinsLayer) {
+    analysisPinsLayer.innerHTML = '';
+  }
+
+  if (analysisDrawLayer) {
+    analysisDrawLayer.innerHTML = '';
+  }
+}
+
+function getAnswerForQuestion(response, questionId) {
+  if (!response || !response.answers) return null;
+  return response.answers[questionId] || null;
+}
+
+function collectQuestionAggregates(question, responses) {
+  const mapPins = [];
+  const mapStrokes = [];
+  const mapAreas = [];
+
+  responses.forEach(response => {
+    const answer = getAnswerForQuestion(response, question.id);
+    if (!answer) return;
+
+    const mapState = answer.mapState || {};
+    const pins = Array.isArray(mapState.pins) ? mapState.pins : [];
+    const strokes = Array.isArray(mapState.strokes)
+      ? mapState.strokes.filter(points => Array.isArray(points) && points.length > 0)
+      : [];
+    const areas = Array.isArray(mapState.areas)
+      ? mapState.areas.filter(points => Array.isArray(points) && points.length >= 3)
+      : [];
+    mapPins.push(...pins);
+    mapStrokes.push(...strokes);
+    mapAreas.push(...areas);
+  });
+
+  return {
+    mapPins,
+    mapStrokes,
+    mapAreas
+  };
+}
+
+function renderAnalysisMapAggregate(aggregate) {
+  clearAnalysisMapOverlay();
+
+  if (!analysisPinsLayer || !analysisDrawLayer || !aggregate) {
+    return;
+  }
+
+  aggregate.mapAreas.forEach(points => {
+    const pathData = buildAreaPathData(points);
+    if (!pathData) return;
+
+    const path = createAreaElement();
+    path.setAttribute('d', pathData);
+    analysisDrawLayer.appendChild(path);
+  });
+
+  aggregate.mapStrokes.forEach(points => {
+    const pathData = buildStrokePathData(points);
+    if (!pathData) return;
+
+    const path = createStrokeElement();
+    path.setAttribute('d', pathData);
+    analysisDrawLayer.appendChild(path);
+  });
+
+  aggregate.mapPins.forEach(pinData => {
+    const pin = document.createElement('div');
+    pin.className = 'marker';
+    pin.style.left = (parseFloat(pinData.left) || 0) + 'px';
+    pin.style.top = (parseFloat(pinData.top) || 0) + 'px';
+    analysisPinsLayer.appendChild(pin);
+  });
+}
+
 function renderAnalysisView() {
   if (!analysisSurveyTitle || !analysisSurveySubtitle || !analysisResponsesCollected || !analysisQuestionList) return;
 
@@ -87,6 +165,7 @@ function renderAnalysisView() {
     analysisSurveySubtitle.textContent = 'No survey available.';
     analysisResponsesCollected.textContent = '0';
     analysisQuestionList.innerHTML = '<div class="survey-empty-state">No survey selected.</div>';
+    clearAnalysisMapOverlay();
     return;
   }
 
@@ -105,6 +184,7 @@ function renderAnalysisView() {
 
   if (!survey.questions.length) {
     analysisQuestionList.innerHTML = '<div class="survey-empty-state">This survey has no questions yet.</div>';
+    clearAnalysisMapOverlay();
     return;
   }
 
@@ -119,6 +199,11 @@ function renderAnalysisView() {
       </button>
     `;
   }).join('');
+
+  const selectedQuestionIndex = survey.questions.findIndex(question => question.id === currentAnalysisQuestionId);
+  const selectedQuestion = selectedQuestionIndex >= 0 ? survey.questions[selectedQuestionIndex] : null;
+  const aggregate = selectedQuestion ? collectQuestionAggregates(selectedQuestion, responses) : null;
+  renderAnalysisMapAggregate(aggregate);
 }
 
 function openAnalysisSurvey(surveyId) {

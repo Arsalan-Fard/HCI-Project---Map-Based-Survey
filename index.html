@@ -428,6 +428,19 @@
       .question-item.active {
         @apply border-blue-300 bg-blue-100;
       }
+
+      .analysis-pins-layer,
+      #analysisDrawLayer {
+        @apply absolute inset-0;
+      }
+
+      .analysis-pins-layer {
+        @apply z-[4];
+      }
+
+      #analysisDrawLayer {
+        @apply z-[3];
+      }
     }
   </style>
   <link href="styles.css" rel="stylesheet" />
@@ -754,6 +767,10 @@
           <div class="right-col">
             <div class="map-area">
               <div class="map-canvas" id="analysisMapCanvas"></div>
+              <div class="map-overlay">
+                <div class="analysis-pins-layer" id="analysisPinsLayer"></div>
+                <svg id="analysisDrawLayer" width="100%" height="100%"></svg>
+              </div>
             </div>
           </div>
         </div>

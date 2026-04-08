@@ -1,0 +1,99 @@
+button:hover {
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+.screen {
+  display: none;
+  animation: fade 0.25s ease;
+}
+
+.screen.active {
+  display: block;
+}
+
+.survey-row.is-hidden,
+.is-hidden {
+  display: none !important;
+}
+
+.survey-row > :nth-child(2) {
+  justify-self: center;
+}
+
+.survey-row > :nth-child(3),
+.survey-row > :last-child {
+  justify-self: end;
+}
+
+.builder-layout > .left-col > .btn-main {
+  margin-top: auto !important;
+}
+
+.map-canvas,
+.map-overlay,
+#drawLayer {
+  position: absolute;
+  inset: 0;
+}
+
+.map-overlay {
+  z-index: 2;
+  pointer-events: none;
+}
+
+.map-overlay.interactive {
+  pointer-events: auto;
+}
+
+#drawLayer {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.draft-shape {
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: #ef4444;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 8px 16px rgba(239, 68, 68, 0.35);
+}
+
+.marker::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.user-pin {
+  z-index: 4;
+  pointer-events: none;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

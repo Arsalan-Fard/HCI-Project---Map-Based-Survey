@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Map Survey UI</title>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.12.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          boxShadow: {
+            panel: '0 14px 34px rgba(15, 23, 42, 0.08)',
+            soft: '0 12px 30px rgba(59, 130, 246, 0.08)',
+            primary: '0 10px 18px rgba(37, 99, 235, 0.22)',
+            float: '0 10px 24px rgba(15, 23, 42, 0.12)',
+            modal: '0 24px 60px rgba(15, 23, 42, 0.22)'
+          }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer base {
+      body {
+        @apply min-h-screen bg-[linear-gradient(135deg,#eef4ff,#f8fbff)] text-slate-800;
+      }
+
+      button {
+        @apply rounded-xl px-4 py-2.5 text-sm transition duration-200 ease-out;
+      }
+    }
+
+    @layer components {
+      .app {
+        @apply mx-auto max-w-[1400px] p-6;
+      }
+
+      .app.wide-workflow {
+        @apply max-w-[1680px];
+      }
+
+      .topbar {
+        @apply mb-5 flex flex-col gap-4 rounded-[20px] border border-slate-200/80 bg-white/85 px-[22px] py-[18px] shadow-soft backdrop-blur md:flex-row md:items-center md:justify-between;
+      }
+
+      .brand {
+        @apply flex items-center gap-3 text-[24px] font-bold text-slate-900;
+      }
+
+      .brand-logo {
+        @apply h-[46px] w-[46px] shrink-0 overflow-hidden rounded-[14px] shadow-[0_10px_20px_rgba(59,130,246,0.18)];
+      }
+
+      .brand-logo img {
+        @apply block h-full w-full object-cover;
+      }
+
+      .top-actions {
+        @apply flex flex-wrap gap-2.5;
+      }
+
+      .btn-main {
+        @apply border border-blue-600 bg-gradient-to-br from-blue-600 to-blue-500 font-semibold text-white shadow-primary;
+      }
+
+      .btn-soft {
+        @apply border border-slate-200 bg-white text-slate-800;
+      }
+
+      .nav-btn.active,
+      .respond-tool-btn.active {
+        @apply border-blue-600 bg-gradient-to-br from-blue-600 to-blue-500 text-white shadow-primary;
+      }
+
+      .card {
+        @apply rounded-[24px] border border-slate-200/90 bg-white/90 shadow-panel;
+      }
+
+      .dashboard-grid {
+        @apply grid grid-cols-1 gap-5;
+      }
+
+      .main-panel,
+      .signup-card {
+        @apply p-[22px];
+      }
+
+      .section-title {
+        @apply mb-2 text-2xl font-bold text-slate-900;
+      }
+
+      .section-sub {
+        @apply mb-[18px] text-sm leading-6 text-slate-500;
+      }
+
+      .toolbar {
+        @apply mb-4 flex flex-wrap items-center justify-between gap-2.5;
+      }
+
+      .dashboard-header {
+        @apply mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between;
+      }
+
+      .dashboard-title {
+        @apply mb-0;
+      }
+
+      .dashboard-new-btn {
+        @apply min-w-[168px] rounded-xl;
+      }
+
+      .dashboard-controls {
+        @apply mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between;
+      }
+
+      .search {
+        @apply w-full min-w-[220px] rounded-[14px] border border-slate-200 bg-white px-[14px] py-3 text-sm outline-none ring-0;
+      }
+
+      .dashboard-search {
+        @apply max-w-[360px] border-2 border-slate-700 rounded-md shadow-none;
+      }
+
+      .dashboard-actions {
+        @apply ml-auto flex w-full flex-col gap-3 md:w-auto md:flex-row md:flex-wrap md:items-center;
+      }
+
+      .dashboard-filters {
+        @apply flex flex-wrap gap-2.5;
+      }
+
+      .dashboard-filter {
+        @apply rounded-md border border-slate-300 bg-white px-[18px] py-2.5 text-[13px] font-semibold text-slate-500;
+      }
+
+      .dashboard-filter.active {
+        @apply border-blue-700 bg-blue-700 text-white;
+      }
+
+      .dashboard-sort {
+        @apply min-w-[92px] rounded-md border border-slate-300 bg-white px-3 py-2.5 pr-8 text-[13px] font-semibold text-slate-800;
+      }
+
+      .chip-row {
+        @apply flex flex-wrap gap-2;
+      }
+
+      .chip {
+        @apply cursor-pointer rounded-full border border-slate-200 bg-slate-100 px-[14px] py-[9px] text-[13px] text-slate-600;
+      }
+
+      .chip.active {
+        @apply border-blue-300 bg-blue-100 font-bold text-blue-700;
+      }
+
+      .survey-list,
+      .choice-editor-list,
+      .choice-response-list,
+      .question-list {
+        @apply flex flex-col gap-3;
+      }
+
+      .survey-empty-state {
+        @apply rounded-[18px] border border-dashed border-slate-300 bg-slate-50 px-[22px] py-[22px] text-slate-500;
+      }
+
+      .survey-row {
+        @apply grid items-center gap-4 rounded-[18px] border border-slate-200 bg-white p-4 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto];
+      }
+
+      .badge {
+        @apply inline-block w-fit rounded-full px-3 py-[7px] text-xs font-bold;
+      }
+
+      .active-badge {
+        @apply bg-emerald-100 text-emerald-700;
+      }
+
+      .draft-badge {
+        @apply bg-amber-100 text-amber-700;
+      }
+
+      .closed-badge {
+        @apply bg-slate-200 text-slate-700;
+      }
+
+      .link-btn {
+        @apply min-w-[88px] rounded-xl bg-blue-50 px-4 py-2 font-bold text-blue-700;
+      }
+
+      .survey-actions,
+      .survey-action-buttons,
+      .modal-actions,
+      .signup-actions {
+        @apply flex flex-nowrap items-center justify-end gap-3;
+      }
+
+      .survey-delete-btn {
+        @apply h-[30px] w-[30px] min-w-[30px] rounded-full border border-red-300 bg-red-100 p-0 font-bold leading-none text-red-700;
+      }
+
+      .builder-layout,
+      .respond-layout {
+        @apply grid gap-5 lg:grid-cols-[520px_minmax(0,1fr)];
+      }
+
+      .analysis-layout {
+        @apply grid gap-5 lg:grid-cols-[330px_minmax(0,1fr)];
+      }
+
+      .analysis-top {
+        @apply mb-4 grid gap-4 lg:grid-cols-[1fr_1.3fr];
+      }
+
+      .left-col,
+      .right-col {
+        @apply p-5;
+      }
+
+      .builder-layout > .left-col,
+      .builder-layout > .right-col {
+        @apply min-h-[540px];
+      }
+
+      .builder-layout > .left-col {
+        @apply flex flex-col;
+      }
+
+      .stepper {
+        @apply mb-[18px] flex flex-wrap justify-center gap-3;
+      }
+
+      .step {
+        @apply flex cursor-pointer items-center gap-2.5 rounded-[14px] border border-slate-200 bg-slate-50 px-[14px] py-2.5 text-sm transition;
+      }
+
+      .step:focus-visible {
+        @apply outline outline-2 outline-offset-2 outline-blue-400;
+      }
+
+      .step-dot {
+        @apply flex h-7 w-7 items-center justify-center rounded-full bg-slate-200 text-[13px] font-bold;
+      }
+
+      .step.active {
+        @apply border-blue-300 bg-blue-50 font-bold text-blue-700;
+      }
+
+      .step.active .step-dot {
+        @apply bg-blue-500 text-white;
+      }
+
+      .field {
+        @apply mb-[14px];
+      }
+
+      .field label {
+        @apply mb-2 block text-[13px] font-bold text-slate-600;
+      }
+
+      .field input,
+      .field textarea,
+      .field select,
+      .choice-editor-input {
+        @apply w-full rounded-[14px] border border-slate-200 bg-white px-[13px] py-3 text-sm outline-none;
+      }
+
+      .field textarea {
+        @apply min-h-[90px] resize-y;
+      }
+
+      .field input:disabled,
+      .field textarea:disabled,
+      .field select:disabled {
+        @apply bg-slate-50 text-slate-400;
+      }
+
+      .map-area {
+        @apply relative min-h-[400px] overflow-hidden rounded-[24px] border border-slate-200 bg-sky-100 sm:min-h-[540px];
+      }
+
+      .map-toolbar {
+        @apply absolute left-4 right-4 top-4 z-[3] flex flex-wrap justify-between gap-2.5;
+      }
+
+      .toolbar-box {
+        @apply flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white/90 p-2.5 shadow-[0_10px_30px_rgba(15,23,42,0.08)];
+      }
+
+      .question-tabs {
+        @apply mb-[14px] flex flex-wrap gap-2.5;
+      }
+
+      .question-tab {
+        @apply flex h-11 w-11 items-center justify-center rounded-[14px] border border-slate-200 bg-slate-100 font-bold;
+      }
+
+      .question-tab.active {
+        @apply border-blue-300 bg-blue-100 text-blue-700;
+      }
+
+      .tool-choice-grid {
+        @apply grid grid-cols-1 gap-2.5 sm:grid-cols-2;
+      }
+
+      .tool-choice-button {
+        @apply rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-4 py-[14px] text-left font-bold text-slate-700;
+      }
+
+      .tool-choice-button.active {
+        @apply border-blue-400 bg-gradient-to-br from-blue-100 to-blue-50 text-blue-700 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.12)];
+      }
+
+      .tool-choice-button:disabled {
+        @apply bg-slate-50 text-slate-400;
+      }
+
+      .choice-editor-row {
+        @apply grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-transparent p-0.5;
+      }
+
+      .choice-editor-row.is-drag-over {
+        @apply border-blue-300 bg-blue-100/50;
+      }
+
+      .choice-editor-row.is-dragging {
+        @apply opacity-60;
+      }
+
+      .choice-drag-handle {
+        @apply select-none text-center font-bold text-slate-500;
+      }
+
+      .choice-remove-btn {
+        @apply min-w-[66px] rounded-xl px-3 py-[9px];
+      }
+
+      .choice-add-btn {
+        @apply mt-2.5;
+      }
+
+      .choice-response-list {
+        @apply my-[10px] mb-[14px];
+      }
+
+      .choice-response-row {
+        @apply flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-[11px];
+      }
+
+      .choice-response-row input {
+        @apply h-4 w-4;
+      }
+
+      .respond-card {
+        @apply rounded-[24px] border border-slate-200 bg-white/95 p-5;
+      }
+
+      .share-link-card {
+        @apply mt-[14px] rounded-[20px] border border-slate-200 bg-white/95 px-[18px] py-4;
+      }
+
+      .share-link {
+        @apply block break-words font-bold text-blue-700 no-underline;
+      }
+
+      .modal-backdrop {
+        @apply fixed inset-0 z-20 flex items-center justify-center bg-slate-900/40 p-5;
+      }
+
+      .modal-card {
+        @apply w-full max-w-[520px] rounded-[24px] border border-slate-200 bg-white/95 p-6 shadow-modal;
+      }
+
+      .signup-shell {
+        @apply mx-auto max-w-[760px];
+      }
+
+      .question-box,
+      .info-strip,
+      .mode-strip,
+      .question-item {
+        @apply rounded-[18px] border border-slate-200 bg-slate-50 p-[14px];
+      }
+
+      .toolbar-note {
+        @apply px-1.5 py-2 text-[13px] text-slate-500;
+      }
+
+      .respond-tool-subgroup {
+        @apply flex w-full flex-wrap gap-2;
+      }
+
+      .respond-map-controls {
+        @apply absolute left-4 top-4 z-[4] flex max-w-full flex-col gap-2 pointer-events-auto sm:max-w-[420px];
+      }
+
+      .respond-tool-subbtn {
+        @apply rounded-full bg-white/95 px-3 py-2 text-[13px] shadow-float;
+      }
+
+      .respond-tool-subbtn.active {
+        @apply border border-blue-300 bg-blue-100 text-blue-700;
+      }
+
+      .nav-dots {
+        @apply mt-[14px] flex justify-center gap-2;
+      }
+
+      .nav-dots button,
+      .nav-dots span {
+        @apply h-2.5 w-2.5 rounded-full bg-slate-300 p-0;
+      }
+
+      .nav-dots .on {
+        @apply bg-blue-500;
+      }
+
+      .analysis-mode-row {
+        @apply flex flex-wrap items-center justify-between gap-[14px];
+      }
+
+      .analysis-question-btn {
+        @apply w-full text-left text-slate-900;
+      }
+
+      .question-item.active {
+        @apply border-blue-300 bg-blue-100;
+      }
+    }
+  </style>
+  <link href="styles.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="app">
+    <div class="topbar" id="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="icon.png" alt="Map Survey logo" />
+        </div>
+        <div>Map Survey</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-soft nav-btn active" data-nav-screen="dashboard" onclick="showScreen('dashboard')">Dashboard</button>
+        <button class="btn-soft nav-btn" data-nav-screen="signup" onclick="showScreen('signup')">Signup</button>
+      </div>
+    </div>
+
+    <section id="dashboard" class="screen active">
+      <div class="dashboard-grid">
+        <div class="card main-panel">
+          <div class="dashboard-header">
+            <div class="section-title dashboard-title">My Surveys</div>
+            <button class="btn-main dashboard-new-btn" id="newSurveyButton" type="button">+ New Survey</button>
+          </div>
+
+          <div class="dashboard-controls">
+            <input class="search dashboard-search" type="text" placeholder="Search Surveys ..." />
+            <div class="dashboard-actions">
+              <div class="dashboard-filters">
+                <button class="dashboard-filter active" data-filter="all">All</button>
+                <button class="dashboard-filter" data-filter="active">Active</button>
+                <button class="dashboard-filter" data-filter="draft">Draft</button>
+                <button class="dashboard-filter" data-filter="closed">Closed</button>
+              </div>
+              <select class="dashboard-sort" aria-label="Sort surveys">
+                <option>Sort</option>
+                <option>Newest</option>
+                <option>Most Responses</option>
+                <option>Status</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="survey-list" id="surveyList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="signup" class="screen">
+      <div class="signup-shell">
+        <div class="card signup-card">
+          <div class="section-title">Create Account</div>
+          <div class="section-sub">Sign up to create surveys, manage active projects, and review results.</div>
+
+          <div class="field">
+            <label>Full Name</label>
+            <input type="text" placeholder="Enter your name" />
+          </div>
+
+          <div class="field">
+            <label>Email</label>
+            <input type="email" placeholder="name@example.com" />
+          </div>
+
+          <div class="field">
+            <label>Password</label>
+            <input type="password" placeholder="Create a password" />
+          </div>
+
+          <div class="field">
+            <label>Role</label>
+            <select>
+              <option>Survey Creator</option>
+              <option>Survey Analyst</option>
+              <option>Student Contributor</option>
+            </select>
+          </div>
+
+          <div class="signup-actions">
+            <button class="btn-soft" onclick="showScreen('dashboard')">Back to Dashboard</button>
+            <button class="btn-main" onclick="alert('Signup submitted!')">Sign Up</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="builder" class="screen">
+      <div class="stepper">
+        <div class="step active" data-step-screen="builder" role="button" tabindex="0"><div class="step-dot">1</div> Map Info</div>
+        <div class="step" data-step-screen="questions" role="button" tabindex="0"><div class="step-dot">2</div> Questions</div>
+        <div class="step" data-step-screen="preview" role="button" tabindex="0"><div class="step-dot">3</div> Preview</div>
+      </div>
+
+      <div class="card" style="padding: 20px;">
+        <div class="builder-layout">
+          <div class="left-col">
+            <div class="section-title" style="font-size: 22px;">New Survey</div>
+
+            <div class="field">
+              <label>Survey Title</label>
+              <input id="builderSurveyTitle" type="text" placeholder="Campus Needs Survey" />
+            </div>
+            <div class="field">
+              <label>Description</label>
+              <textarea id="builderSurveyDescription" placeholder="Help us understand what places and facilities students need most."></textarea>
+            </div>
+            <div class="field">
+              <label>Base Map Layer</label>
+              <select id="builderBaseLayer">
+                <option>Street Map</option>
+                <option>Satellite</option>
+                <option>Topographic</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Search Location</label>
+              <input id="builderLocation" type="text" placeholder="Institut Polytechnique de Paris" />
+            </div>
+            <button class="btn-main" id="builderNextButton" type="button" style="width:100%; margin-top:8px;">Next: Add Questions</button>
+          </div>
+
+          <div class="right-col">
+            <div class="map-area">
+              <div class="map-canvas" id="builderMapCanvas"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="questions" class="screen">
+      <div class="stepper">
+        <div class="step" data-step-screen="builder" role="button" tabindex="0"><div class="step-dot">1</div> Map Info</div>
+        <div class="step active" data-step-screen="questions" role="button" tabindex="0"><div class="step-dot">2</div> Questions</div>
+        <div class="step" data-step-screen="preview" role="button" tabindex="0"><div class="step-dot">3</div> Preview</div>
+      </div>
+
+      <div class="card" style="padding: 20px;">
+        <div class="builder-layout">
+          <div class="left-col">
+            <div class="section-title" style="font-size: 22px;">Questions</div>
+            <div class="question-tabs" id="questionTabs"></div>
+            <div class="section-sub" id="questionEmptyState">Click + to add your first question.</div>
+
+            <div class="field">
+              <label>Response Tools</label>
+              <div class="tool-choice-grid" id="questionToolChoices"></div>
+            </div>
+
+            <div class="field">
+              <label>Question Text</label>
+              <textarea id="questionTextInput" placeholder="Where do you feel unsafe? Draw the path or area on the map."></textarea>
+            </div>
+
+            <div class="field">
+              <label>Helper Note</label>
+              <input id="questionHelperInput" type="text" placeholder="Creator can add highlights before publishing." />
+            </div>
+
+            <div class="field is-hidden" id="questionChoicesField">
+              <label>Choices</label>
+              <div class="choice-editor-list" id="questionChoicesEditor"></div>
+              <button class="btn-soft choice-add-btn" id="addChoiceButton" type="button">+ Add Choice</button>
+            </div>
+
+            <button class="btn-main" id="questionsNextButton" type="button" style="width:100%; margin-top:8px;">Next: Preview</button>
+          </div>
+
+          <div class="right-col">
+            <div class="map-area">
+              <div class="map-canvas" id="questionsMapCanvas"></div>
+              <div class="map-toolbar">
+                <div class="toolbar-box">
+                  <button class="btn-soft">Set View</button>
+                  <button class="btn-soft">Add Highlight</button>
+                  <button class="btn-soft">Pin</button>
+                  <button class="btn-soft">Path</button>
+                  <button class="btn-soft">Area</button>
+                  <button class="btn-soft">Text</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="preview" class="screen">
+      <div class="stepper">
+        <div class="step" data-step-screen="builder" role="button" tabindex="0"><div class="step-dot">1</div> Map Info</div>
+        <div class="step" data-step-screen="questions" role="button" tabindex="0"><div class="step-dot">2</div> Questions</div>
+        <div class="step active" data-step-screen="preview" role="button" tabindex="0"><div class="step-dot">3</div> Preview</div>
+      </div>
+
+      <div class="card" style="padding: 20px;">
+        <div class="respond-layout">
+          <div class="left-col">
+            <div class="respond-card">
+              <div class="section-title" id="previewSurveyTitle" style="font-size: 20px;">Untitled Survey</div>
+              <div class="section-sub" id="previewSurveyDescription">Add a title, description, and questions to preview the survey.</div>
+
+              <div class="question-box">
+                <strong id="previewQuestionProgress">Question 0 of 0</strong>
+                <div id="previewQuestionText" style="margin-top:10px;">No question added yet.</div>
+                <div id="previewQuestionHelp" style="margin-top:10px; color:#6b7280;">Add a question from the Questions step.</div>
+              </div>
+
+              <div class="choice-response-list is-hidden" id="previewChoiceOptions"></div>
+
+              <div class="field">
+                <textarea id="previewAnswerBox" placeholder="Type your answer..."></textarea>
+              </div>
+
+              <div class="toolbar" style="margin-bottom:0; margin-top:10px;">
+                <button class="btn-soft" id="previewPrevButton" type="button">&lt; Prev</button>
+                <button class="btn-main" id="previewNextButton" type="button">Next &gt;</button>
+              </div>
+
+              <div class="nav-dots" id="previewNavDots"></div>
+            </div>
+
+            <div class="share-link-card">
+              <div class="section-sub" style="margin-bottom: 8px;">Share this survey link</div>
+              <a class="share-link" id="previewShareLink" href="#respond">https://mapsurvey.local/respond</a>
+            </div>
+          </div>
+
+          <div class="right-col">
+            <div class="map-area">
+              <div class="map-canvas" id="previewMapCanvas"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar" style="margin-top:16px;">
+          <button class="btn-soft" onclick="showScreen('questions')">Back</button>
+          <button class="btn-main" id="publishSurveyButton" type="button">Publish Survey</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="respond" class="screen">
+      <div class="card" style="padding: 20px;">
+        <div class="toolbar">
+          <div>
+            <div class="section-title" id="respondPageTitle" style="margin-bottom: 0;">Survey Title</div>
+          </div>
+          <div class="toolbar-box" id="respondToolbarTools"></div>
+        </div>
+
+        <div class="respond-layout">
+          <div class="left-col">
+            <div class="respond-card">
+              <div class="section-title" id="respondSurveyTitle" style="font-size: 20px;">Survey Title</div>
+              <div class="section-sub" id="respondQuestionProgress">Question 1 of 3</div>
+
+              <div class="question-box">
+                <strong id="respondQuestionText">Which part of the campus do you like the most?</strong>
+                <div id="respondQuestionHelp" style="margin-top:8px; color:#6b7280;">Use the pin, draw, or write a short note.</div>
+              </div>
+
+              <div class="choice-response-list is-hidden" id="respondChoiceOptions"></div>
+
+              <div class="field" id="respondAnnotationField">
+                <textarea id="answerBox" placeholder="Type your answer..."></textarea>
+              </div>
+
+              <div class="toolbar" style="margin-bottom:0; margin-top:10px;">
+                <button class="btn-soft" id="respondPrevButton" type="button">&lt; Prev</button>
+                <button class="btn-main" id="respondNextButton" type="button">Next &gt;</button>
+              </div>
+
+              <div class="nav-dots" id="respondNavDots"></div>
+            </div>
+          </div>
+
+          <div class="right-col">
+            <div class="map-area" id="interactiveMap">
+              <div class="map-canvas" id="respondMapCanvas"></div>
+              <div class="map-overlay interactive">
+                <div class="respond-map-controls" id="respondMapControls"></div>
+                <svg id="drawLayer" width="100%" height="100%"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="analysis" class="screen">
+      <div class="card" style="padding: 20px;">
+        <div class="toolbar">
+          <div>
+            <div class="section-title" id="analysisSurveyTitle" style="margin-bottom: 4px;">Survey Results</div>
+            <div class="section-sub" id="analysisSurveySubtitle" style="margin-bottom: 0;">Select a question from this survey.</div>
+          </div>
+        </div>
+
+        <div class="analysis-top">
+          <div class="info-strip">
+            <strong>Responses collected:</strong> <span id="analysisResponsesCollected">0</span><br />
+            <span style="color:#6b7280;">Showing questions from the selected survey.</span>
+          </div>
+          <div class="mode-strip">
+            <div class="analysis-mode-row">
+              <div class="chip-row">
+                <div class="chip active">Aggregated</div>
+                <div class="chip">Individual</div>
+                <div class="chip">Comparison</div>
+                <div class="chip">This Week</div>
+              </div>
+              <button class="btn-soft" id="exportResponsesButton" type="button">Export</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="analysis-layout">
+          <div class="left-col">
+            <div class="question-list" id="analysisQuestionList"></div>
+          </div>
+
+          <div class="right-col">
+            <div class="map-area">
+              <div class="map-canvas" id="analysisMapCanvas"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal-backdrop is-hidden" id="publishModal">
+      <div class="modal-card">
+        <div class="section-title" style="font-size: 22px; margin-bottom: 6px;">Survey Published</div>
+        <div class="section-sub" style="margin-bottom: 14px;">Share this link with respondents.</div>
+        <div class="share-link-card" style="margin-top: 0;">
+          <a class="share-link" id="publishModalLink" href="#respond">https://mapsurvey.local/respond</a>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-soft" id="publishCopyButton" type="button">Copy Link</button>
+          <button class="btn-main" id="publishFinishButton" type="button">Finish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.12.0/mapbox-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="src/state.js"></script>
+  <script src="src/storage-nav.js"></script>
+  <script src="src/map.js"></script>
+  <script src="src/dashboard-ui.js"></script>
+  <script src="src/survey-ui.js"></script>
+  <script src="src/actions.js"></script>
+  <script src="src/events-init.js"></script>
+</body>
+</html>
+

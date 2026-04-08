@@ -1,0 +1,94 @@
+{
+  "surveys": [
+    {
+      "id": "survey-1",
+      "title": "Park accessibility feedback",
+      "description": "Area selection + comment",
+      "baseLayer": "Street Map",
+      "location": "Main campus park",
+      "status": "active",
+      "responses": 47,
+      "createdAt": 1744100100000,
+      "questions": [
+        {
+          "id": "question-1",
+          "tools": ["area"],
+          "text": "Which park area should be improved?",
+          "helper": "Highlight the area and explain the barrier."
+        }
+      ]
+    },
+    {
+      "id": "survey-2",
+      "title": "Bike lane proposal",
+      "description": "Path drawing + pin",
+      "baseLayer": "Street Map",
+      "location": "Cycling routes",
+      "status": "active",
+      "responses": 123,
+      "createdAt": 1744100200000,
+      "questions": [
+        {
+          "id": "question-2",
+          "tools": ["draw"],
+          "text": "Where should the bike lane run?",
+          "helper": "Draw the route directly on the map."
+        },
+        {
+          "id": "question-3",
+          "tools": ["pin"],
+          "text": "Where is the most dangerous crossing?",
+          "helper": "Drop a pin on the crossing that needs attention."
+        }
+      ]
+    },
+    {
+      "id": "survey-3",
+      "title": "Noise complaints",
+      "description": "Heatmap + text",
+      "baseLayer": "Street Map",
+      "location": "Student residences",
+      "status": "draft",
+      "responses": 12,
+      "createdAt": 1744100300000,
+      "questions": [
+        {
+          "id": "question-4",
+          "tools": ["annotation"],
+          "text": "Describe where noise is causing the biggest issue.",
+          "helper": "Mention building or path names if possible."
+        }
+      ]
+    },
+    {
+      "id": "survey-4",
+      "title": "New Facilities",
+      "description": "Area selection",
+      "baseLayer": "Street Map",
+      "location": "Campus core",
+      "status": "closed",
+      "responses": 89,
+      "createdAt": 1744100400000,
+      "questions": [
+        {
+          "id": "question-5",
+          "tools": ["area"],
+          "text": "Which area should host the next facility?",
+          "helper": "Select the area that fits best."
+        },
+        {
+          "id": "question-6",
+          "tools": ["annotation"],
+          "text": "What facility is needed there?",
+          "helper": "Add a short explanation."
+        },
+        {
+          "id": "question-7",
+          "tools": ["pin"],
+          "text": "Mark the access point for the facility.",
+          "helper": "Pin the ideal entrance location."
+        }
+      ]
+    }
+  ]
+}

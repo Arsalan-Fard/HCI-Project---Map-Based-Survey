@@ -1,5 +1,7 @@
 # Map Survey
 
+<img width="1270" height="848" alt="image" src="https://github.com/user-attachments/assets/e730a5d5-b6fc-4625-b806-57da792eaa34" />
+
 Map Survey is a browser-based prototype for creating and testing map-centered surveys. Survey creators can define questions, choose how respondents interact with the map, preview the survey flow, publish a shareable link, collect responses in the browser, and export saved response data.
 
 The project is implemented as a static front-end app with no backend. Survey definitions are seeded from `surveys.json`, while edits and collected responses are stored in `localStorage`.

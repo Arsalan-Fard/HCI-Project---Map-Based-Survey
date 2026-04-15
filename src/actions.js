@@ -1,97 +1,55 @@
 function startNewSurvey() {
   editingSurveyId = null;
   draftSurvey = createEmptySurvey();
-  selectedQuestionIndex = -1;
-  renderBuilder();
-  renderQuestionEditor();
-  renderPreview();
   showScreen('builder');
 }
 
 function editSurvey(surveyId) {
-  const survey = surveys.find(entry => entry.id === surveyId);
+  const survey = surveys.find(s => s.id === surveyId);
   if (!survey) return;
-
   editingSurveyId = surveyId;
-  draftSurvey = cloneSurvey(survey);
-  selectedQuestionIndex = draftSurvey.questions.length ? 0 : -1;
-  renderBuilder();
-  renderQuestionEditor();
-  renderPreview();
+  // Deep copy so edits don't affect saved data until Save is clicked
+  draftSurvey = JSON.parse(JSON.stringify(survey));
   showScreen('builder');
 }
 
 function deleteSurvey(surveyId) {
-  const survey = surveys.find(entry => entry.id === surveyId);
+  const survey = surveys.find(s => s.id === surveyId);
   if (!survey) return;
-
-  const shouldDelete = confirm('Delete "' + (survey.title || 'Untitled Survey') + '"?');
-  if (!shouldDelete) return;
-
-  surveys = surveys.filter(entry => entry.id !== surveyId);
-  saveSurveysToStorage();
-
-  if (editingSurveyId === surveyId) {
-    editingSurveyId = null;
-    draftSurvey = createEmptySurvey();
-    selectedQuestionIndex = -1;
-    renderBuilder();
-    renderQuestionEditor();
-    renderPreview();
-  }
-
+  if (!confirm('Delete "' + (survey.title || 'Untitled Survey') + '"?')) return;
+  surveys = surveys.filter(s => s.id !== surveyId);
+  delete surveyResponses[surveyId];
+  saveSurveys();
+  saveResponses();
   renderDashboard();
 }
 
-function publishSurvey() {
+function saveSurvey() {
+  if (!draftSurvey) return;
   if (!draftSurvey.questions.length) {
-    alert('Add at least one question before publishing the survey.');
-    showScreen('questions');
+    alert('Please add at least one question before saving.');
     return;
   }
 
-  const normalizedSurvey = {
-    id: editingSurveyId || 'survey-' + nextSurveyId++,
-    shareSlug: draftSurvey.shareSlug || generateShareSlug(),
-    title: draftSurvey.title.trim() || 'Untitled Survey',
-    description: draftSurvey.description.trim() || 'No description provided.',
-    baseLayer: draftSurvey.baseLayer,
-    location: draftSurvey.location.trim(),
-    status: 'active',
-    responses: editingSurveyId
-      ? (surveys.find(entry => entry.id === editingSurveyId) || draftSurvey).responses
-      : 0,
-    createdAt: editingSurveyId
-      ? (surveys.find(entry => entry.id === editingSurveyId) || draftSurvey).createdAt
-      : Date.now(),
-    questions: draftSurvey.questions.map((question, index) => ({
-      id: question.id,
-      tools: normalizeTools(question.tools, question.type),
-      choices: (question.choices || []).map((choice, choiceIndex) => ({
-        id: choice.id || ('choice-' + nextChoiceId++),
-        text: (choice.text || '').trim() || ('Option ' + (choiceIndex + 1))
-      })),
-      text: question.text.trim() || 'Question ' + (index + 1),
-      helper: question.helper.trim()
-    }))
-  };
+  const title = document.getElementById('builderTitle').value.trim();
+  const desc = document.getElementById('builderDesc').value.trim();
+  draftSurvey.title = title || 'Untitled Survey';
+  draftSurvey.description = desc;
+  draftSurvey.status = 'active';
 
-  const existingIndex = surveys.findIndex(entry => entry.id === normalizedSurvey.id);
-
-  if (existingIndex >= 0) {
-    surveys[existingIndex] = normalizedSurvey;
+  if (editingSurveyId) {
+    const idx = surveys.findIndex(s => s.id === editingSurveyId);
+    if (idx >= 0) {
+      draftSurvey.id = editingSurveyId;
+      surveys[idx] = draftSurvey;
+    }
   } else {
-    surveys.unshift(normalizedSurvey);
+    draftSurvey.id = 'survey-' + nextSurveyId++;
+    surveys.unshift(draftSurvey);
   }
 
-  saveSurveysToStorage();
-
-  editingSurveyId = normalizedSurvey.id;
-  draftSurvey = cloneSurvey(normalizedSurvey);
-  selectedQuestionIndex = draftSurvey.questions.length ? 0 : -1;
-  renderDashboard();
-  renderBuilder();
-  renderQuestionEditor();
-  renderPreview();
-  openPublishModal(normalizedSurvey);
+  saveSurveys();
+  editingSurveyId = null;
+  draftSurvey = null;
+  showScreen('dashboard');
 }
